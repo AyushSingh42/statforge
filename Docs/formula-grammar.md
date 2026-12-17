@@ -59,7 +59,9 @@ data-source owner when the historical snapshot is confirmed.
 | `targets` | targets | Passes thrown to the player |
 | `rec_yards` | yards | Net yards gained on receptions |
 
-All ten are numeric per-player, per-regular-season totals. Rates are calculated
+These core fields are numeric per-player, per-regular-season totals. The
+full field list includes additional passing and situational EPA metrics in
+`backend/statforge/ingest/fields.py`. Rates are calculated
 by formula rather than imported as per-game averages. This matters for traded
 players and other aggregated data.
 

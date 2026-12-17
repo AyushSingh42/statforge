@@ -10,7 +10,7 @@ from pathlib import Path
 from statforge.config import SUPPORTED_POSITIONS
 from statforge.ingest.fields import STAT_FIELD_NAMES
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 # NUMERIC keeps whole counts as integers and fractional values (e.g. games) as reals.
 _STAT_COLUMNS = ",\n    ".join(f"{name} NUMERIC" for name in STAT_FIELD_NAMES)

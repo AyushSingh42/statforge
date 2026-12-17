@@ -32,8 +32,12 @@ def evaluate(**overrides):
     return client.post("/evaluate", json={**REQUEST, **overrides})
 
 
-def test_health_reports_version_and_source(monkeypatch):
+@pytest.fixture(autouse=True)
+def use_fixture_source(monkeypatch):
     monkeypatch.setenv("STATFORGE_DATA_SOURCE", "fixture")
+
+
+def test_health_reports_version_and_source():
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "version": __version__, "data_source": "fixture"}
@@ -123,3 +127,37 @@ def test_no_matching_rows_is_an_empty_success():
     body = evaluate(minimums={"games": 1000}).json()
     assert body["records"] == []
     assert body["counts"]["threshold_excluded"] == 2
+
+
+def test_fields_lists_identity_and_stats():
+    body = client.get("/api/fields").json()
+    assert {"identity", "stats", "all"} <= body.keys()
+    names = {f["name"] for f in body["stats"]}
+    assert {"pass_yards", "rush_yards", "rec_yards"} <= names
+    assert {"passing_epa", "passing_cpoe", "third_down_epa", "winning_opp_plays"} <= names
+    assert all({"name", "label", "unit", "kind"} <= f.keys() for f in body["all"])
+
+
+def test_seasons_and_positions():
+    assert client.get("/api/seasons").json() == list(SUPPORTED_SEASONS)
+    assert client.get("/api/positions").json() == list(SUPPORTED_POSITIONS)
+
+
+def test_player_seasons_filters_by_season_and_position():
+    rows = client.get("/api/player-seasons", params={"season": 2024, "position": "qb"}).json()
+    assert rows, "expected fixture QB rows for 2024"
+    assert {r["season"] for r in rows} == {2024}
+    assert {r["position"] for r in rows} == {"QB"}
+    assert {"player_name", "pass_yards"} <= rows[0].keys()
+    assert rows[0]["third_down_epa"] is None
+
+
+def test_player_seasons_without_filters_returns_supported_positions_only():
+    rows = client.get("/api/player-seasons").json()
+    assert rows
+    assert {r["position"] for r in rows} <= set(SUPPORTED_POSITIONS)
+
+
+def test_player_seasons_rejects_bad_params():
+    assert client.get("/api/player-seasons", params={"season": 1999}).status_code == 400
+    assert client.get("/api/player-seasons", params={"position": "K"}).status_code == 400

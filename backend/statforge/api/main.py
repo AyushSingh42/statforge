@@ -1,4 +1,4 @@
-"""StatForge HTTP API, serving the imported SQLite snapshot.
+"""StatForge HTTP API and local chart builder.
 
 uvicorn statforge.api.main:app --reload
 
@@ -12,15 +12,23 @@ from collections.abc import Iterator
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from statforge import __version__
+from statforge.api import data
 from statforge.api.evaluate_contract import EvaluateRequest
-from statforge.config import SUPPORTED_POSITIONS, data_source_name, database_path
+from statforge.config import (
+    FRONTEND_DIR,
+    SUPPORTED_POSITIONS,
+    SUPPORTED_SEASONS,
+    data_source_name,
+    database_path,
+)
 from statforge.db import connect
 from statforge.formula import FormulaValidationError, evaluate_rows, parse_formula
-from statforge.ingest.fields import IDENTITY_FIELDS
+from statforge.ingest.fields import ALL_FIELDS, IDENTITY_FIELDS, STAT_FIELDS, Field
 
 QUALIFICATION_FIELDS = ("games", "pass_attempts", "carries", "targets")
 
@@ -172,3 +180,52 @@ def evaluate(request: EvaluateRequest, conn: Db) -> dict[str, object]:
             for row, result in zip(qualified, results, strict=True)
         ],
     }
+
+
+def _field_dict(field: Field) -> dict[str, str]:
+    return {
+        "name": field.name,
+        "label": field.label,
+        "definition": field.definition,
+        "unit": field.unit,
+        "kind": field.kind,
+    }
+
+
+@app.get("/api/fields")
+def chart_fields() -> dict[str, list[dict[str, str]]]:
+    """Canonical fields for the chart builder: identity columns and numeric stats."""
+    return {
+        "identity": [_field_dict(f) for f in IDENTITY_FIELDS],
+        "stats": [_field_dict(f) for f in STAT_FIELDS],
+        "all": [_field_dict(f) for f in ALL_FIELDS],
+    }
+
+
+@app.get("/api/seasons")
+def chart_seasons() -> list[int]:
+    return list(SUPPORTED_SEASONS)
+
+
+@app.get("/api/positions")
+def positions() -> list[str]:
+    return list(SUPPORTED_POSITIONS)
+
+
+@app.get("/api/player-seasons")
+def player_seasons(
+    season: int | None = Query(default=None),
+    position: str | None = Query(default=None),
+) -> list[dict]:
+    """Player-season rows (QB/RB/WR/TE), optionally filtered by season and position."""
+    if season is not None and season not in SUPPORTED_SEASONS:
+        raise HTTPException(status_code=400, detail=f"Unsupported season: {season}")
+    if position is not None:
+        position = position.upper()
+        if position not in SUPPORTED_POSITIONS:
+            raise HTTPException(status_code=400, detail=f"Unsupported position: {position}")
+    return data.player_seasons(season=season, position=position)
+
+
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

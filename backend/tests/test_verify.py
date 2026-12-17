@@ -4,24 +4,24 @@ import io
 import pytest
 
 from statforge.config import SUPPORTED_SEASONS
-from statforge.ingest.fields import FIELD_NAMES
+from statforge.ingest.fields import REQUIRED_FIELD_NAMES
 from statforge.ingest.sources import CsvSource, SourceInfo, get_source
 from statforge.ingest.verify import main, parse_seasons, verify_source
 
 INFO = SourceInfo(name="test", attribution="test", url="", version="t1")
 
 
-def write_source(tmp_path, rows, header=FIELD_NAMES, column_map=None):
+def write_source(tmp_path, rows, header=REQUIRED_FIELD_NAMES, column_map=None):
     path = tmp_path / "rows.csv"
     with path.open("w", newline="") as fh:
         writer = csv.writer(fh)
         writer.writerow(header)
         writer.writerows(rows)
-    return CsvSource(INFO, path, column_map or {name: name for name in FIELD_NAMES})
+    return CsvSource(INFO, path, column_map or {name: name for name in REQUIRED_FIELD_NAMES})
 
 
 def full_season(season, player_prefix="P"):
-    stats = ["1"] * (len(FIELD_NAMES) - 4)
+    stats = ["1"] * (len(REQUIRED_FIELD_NAMES) - 4)
     return [
         [f"{player_prefix}{pos}", f"Player {pos}", pos, season, *stats]
         for pos in ["QB", "RB", "WR", "TE"]
@@ -44,22 +44,22 @@ def test_missing_season_and_position_are_problems(tmp_path):
 
 
 def test_renamed_column_without_mapping_is_a_schema_problem(tmp_path):
-    header = [("passing_yards" if f == "pass_yards" else f) for f in FIELD_NAMES]
+    header = [("passing_yards" if f == "pass_yards" else f) for f in REQUIRED_FIELD_NAMES]
     report = verify_source(write_source(tmp_path, full_season(2020), header), [2020])
     assert report.problems == ["source rows are missing columns: pass_yards"]
 
 
 def test_incomplete_column_map_is_reported(tmp_path):
-    column_map = {name: name for name in FIELD_NAMES if name != "games"}
+    column_map = {name: name for name in REQUIRED_FIELD_NAMES if name != "games"}
     report = verify_source(write_source(tmp_path, [], column_map=column_map), [2020])
     assert report.problems == ["column_map has no entry for: games"]
 
 
 def test_unparseable_rows_and_duplicates_are_reported(tmp_path):
     bad = full_season(2020)[0][:]
-    bad[FIELD_NAMES.index("pass_yards")] = "lots"
+    bad[REQUIRED_FIELD_NAMES.index("pass_yards")] = "lots"
     traded = full_season(2020)[1]
-    other = ["X1", "Kicker", "K", 2020] + ["1"] * (len(FIELD_NAMES) - 4)
+    other = ["X1", "Kicker", "K", 2020] + ["1"] * (len(REQUIRED_FIELD_NAMES) - 4)
     rows = full_season(2020) + [bad, traded, other]
     report = verify_source(write_source(tmp_path, rows), [2020])
     assert "1 rows could not be parsed" in report.problems
@@ -78,10 +78,10 @@ def test_unrequested_season_is_a_problem():
     class Leaky(CsvSource):
         def fetch(self, seasons):
             yield from csv.DictReader(
-                io.StringIO(",".join(FIELD_NAMES) + "\nP,Q,QB,1999" + ",1" * 10)
+                io.StringIO(",".join(REQUIRED_FIELD_NAMES) + "\nP,Q,QB,1999" + ",1" * 10)
             )
 
-    source = Leaky(INFO, None, {name: name for name in FIELD_NAMES})
+    source = Leaky(INFO, None, {name: name for name in REQUIRED_FIELD_NAMES})
     report = verify_source(source, [2020])
     assert "fetch returned unrequested season 1999" in report.problems
 

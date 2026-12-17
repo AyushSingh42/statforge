@@ -6,8 +6,13 @@ import json
 import pytest
 
 from statforge.ingest.download_nflverse import download_snapshot
+from statforge.ingest.fields import REQUIRED_FIELD_NAMES
 from statforge.ingest.normalize import normalize_row
-from statforge.ingest.sources.nflverse import FILE_NAME_TEMPLATE, NflverseSource
+from statforge.ingest.sources.nflverse import (
+    FILE_NAME_TEMPLATE,
+    SPLIT_FILE_TEMPLATE,
+    NflverseSource,
+)
 
 HEADERS = [
     "player_id",
@@ -73,7 +78,8 @@ def test_nflverse_source_reads_regular_season_snapshot(tmp_path):
     rows = list(source.fetch([2020]))
 
     assert len(rows) == 1
-    assert normalize_row(rows[0], source.column_map) == {
+    normalized = normalize_row(rows[0], source.column_map)
+    assert {name: normalized[name] for name in REQUIRED_FIELD_NAMES} == {
         "player_id": "00-0000001",
         "player_name": "Test Player",
         "position": "QB",
@@ -89,6 +95,25 @@ def test_nflverse_source_reads_regular_season_snapshot(tmp_path):
         "targets": 0,
         "rec_yards": 0,
     }
+    assert normalized["third_down_epa"] is None
+    assert normalized["passing_epa"] is None
+
+
+def test_nflverse_source_joins_split_and_advanced_fields(tmp_path):
+    player_path = tmp_path / FILE_NAME_TEMPLATE.format(season=2020)
+    with player_path.open("w", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=[*HEADERS, "completions", "passing_epa"])
+        writer.writeheader()
+        writer.writerow(player_row(completions="310", passing_epa="58.5"))
+    (tmp_path / SPLIT_FILE_TEMPLATE.format(season=2020)).write_text(
+        "player_id,third_down_epa,third_down_plays\n00-0000001,12.5,21\n"
+    )
+    source = NflverseSource(tmp_path)
+    row = normalize_row(next(source.fetch([2020])), source.column_map)
+    assert row["passing_epa"] == 58.5
+    assert row["passer_rating"] == pytest.approx(98.75)
+    assert row["third_down_epa"] == 12.5
+    assert row["third_down_plays"] == 21
 
 
 def test_nflverse_source_explains_how_to_get_a_missing_snapshot(tmp_path):

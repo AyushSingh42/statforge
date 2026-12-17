@@ -4,7 +4,9 @@ import os
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+REPO_DIR = BACKEND_DIR.parent
 DATA_DIR = BACKEND_DIR / "data"
+FRONTEND_DIR = REPO_DIR / "frontend"
 
 # Core release scope (proposal section 2).
 FIRST_SEASON = 2016

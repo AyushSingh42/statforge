@@ -16,7 +16,7 @@ from statforge.ingest.fields import IDENTITY_FIELDS, STAT_FIELD_NAMES, STAT_FIEL
 
 def test_allowed_fields_share_importer_canonical_names():
     assert frozenset(STAT_FIELD_NAMES) == ALLOWED_FIELDS
-    assert len(ALLOWED_FIELDS) == 10
+    assert {"passing_epa", "passer_rating", "third_down_epa", "competitive_plays"} <= ALLOWED_FIELDS
     assert not ALLOWED_FIELDS.intersection({field.name for field in IDENTITY_FIELDS})
 
 

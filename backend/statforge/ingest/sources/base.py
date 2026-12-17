@@ -26,7 +26,7 @@ class SourceInfo:
 class DataSource(ABC):
     info: SourceInfo
     # Canonical field name -> this source's column name. Must cover every
-    # name in statforge.ingest.fields.FIELD_NAMES.
+    # name in statforge.ingest.fields.REQUIRED_FIELD_NAMES.
     column_map: Mapping[str, str]
 
     @abstractmethod

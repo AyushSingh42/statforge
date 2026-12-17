@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>StatForge — NFL Chart Builder</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="vendor/chart.umd.min.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">SF</span>
+        <div>
+          <h1>StatForge</h1>
+          <p class="tagline">Build your own NFL charts from 2016–2025 player seasons</p>
+        </div>
+      </div>
+      <div id="source-note" class="source-note"></div>
+    </header>
+
+    <main>
+      <section class="panel controls">
+        <div class="control">
+          <label for="season">Season</label>
+          <select id="season"></select>
+        </div>
+        <div class="control">
+          <label for="position">Position</label>
+          <select id="position">
+            <option value="">All (QB/RB/WR/TE)</option>
+            <option value="QB">QB</option>
+            <option value="RB">RB</option>
+            <option value="WR">WR</option>
+            <option value="TE">TE</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="chart-type">Chart</label>
+          <select id="chart-type">
+            <option value="bar">Top players (bar)</option>
+            <option value="scatter">Compare two stats (scatter)</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="min-games">Min games</label>
+          <input id="min-games" type="number" min="0" max="17" value="1" />
+        </div>
+        <div class="control">
+          <label for="min-attempts">Min pass attempts</label>
+          <input id="min-attempts" type="number" min="0" value="0" />
+        </div>
+      </section>
+
+      <section class="panel metric">
+        <div class="metric-row" id="bar-controls">
+          <div class="control grow">
+            <label for="stat-y">Stat or custom formula</label>
+            <input id="stat-y" type="text" value="pass_yards" spellcheck="false" />
+          </div>
+          <div class="control">
+            <label for="top-n">Top</label>
+            <input id="top-n" type="number" min="3" max="50" value="15" />
+          </div>
+        </div>
+
+        <div class="metric-row hidden" id="scatter-controls">
+          <div class="control grow">
+            <label for="stat-x">X axis (stat or formula)</label>
+            <input id="stat-x" type="text" value="targets" spellcheck="false" />
+          </div>
+          <div class="control grow">
+            <label for="stat-y2">Y axis (stat or formula)</label>
+            <input id="stat-y2" type="text" value="rec_yards" spellcheck="false" />
+          </div>
+        </div>
+
+        <div class="presets">
+          <span class="presets-label">Quick picks:</span>
+          <div id="preset-buttons"></div>
+        </div>
+        <div class="control qb-presets">
+          <label for="qb-preset">QB stat presets</label>
+          <select id="qb-preset">
+            <option value="">Choose a QB stat</option>
+          </select>
+        </div>
+
+        <details class="fields">
+          <summary>Available fields (click to insert)</summary>
+          <div id="field-chips" class="chips"></div>
+          <p class="hint">
+            Formulas use these field names with <code>+ - * /</code> and parentheses,
+            e.g. <code>(pass_yards + 25*pass_td - 40*interceptions) / pass_attempts</code>.
+          </p>
+        </details>
+
+        <p id="error" class="error hidden" role="alert"></p>
+      </section>
+
+      <section class="panel chart-panel">
+        <h2 id="chart-title">Chart</h2>
+        <p id="chart-status" class="hint" role="status"></p>
+        <div class="chart-wrap"><canvas id="chart"></canvas></div>
+      </section>
+
+      <section class="panel table-panel">
+        <h2>Data</h2>
+        <div class="table-wrap"><table id="data-table"></table></div>
+      </section>
+    </main>
+
+    <footer>
+      <span id="attribution"></span>
+    </footer>
+  </body>
+</html>

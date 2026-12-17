@@ -28,7 +28,7 @@ from statforge.config import (
 )
 from statforge.db import SCHEMA_VERSION, create_schema
 from statforge.ingest.fields import ALL_FIELDS, STAT_FIELD_NAMES
-from statforge.ingest.normalize import NormalizedRow, normalize_row
+from statforge.ingest.normalize import NormalizedRow, calculate_passer_rating, normalize_row
 from statforge.ingest.sources import DataSource, UnknownSourceError, get_source
 from statforge.ingest.verify import parse_seasons, verify_source
 
@@ -66,7 +66,10 @@ def merge_stints(rows: Iterable[NormalizedRow]) -> tuple[list[NormalizedRow], in
             continue
         folded += 1
         for name in STAT_FIELD_NAMES:
-            existing[name] = _add_stat(existing[name], row[name])
+            if name not in {"passer_rating", "passing_cpoe"}:
+                existing[name] = _add_stat(existing[name], row[name])
+        existing["passer_rating"] = calculate_passer_rating(existing)
+        existing["passing_cpoe"] = None
     return [merged[key] for key in sorted(merged, key=lambda k: (k[1], k[0]))], folded
 
 

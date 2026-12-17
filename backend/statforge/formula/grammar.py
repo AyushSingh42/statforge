@@ -56,7 +56,7 @@ QB_SCORE: Final[FormulaExample] = FormulaExample(
 
 
 def formula_field_dictionary() -> list[dict[str, str]]:
-    """Return serializable definitions for the ten formula-eligible numeric fields.
+    """Return serializable definitions for the formula-eligible numeric fields.
 
     Identity fields (e.g. player_name, season) are deliberately excluded.
     The importer remains the single canonical owner of definitions and units.

@@ -7,7 +7,7 @@ STATFORGE_DATA_SOURCE environment variable (default: "nflverse").
 from collections.abc import Callable
 
 from statforge.config import DATA_DIR
-from statforge.ingest.fields import FIELD_NAMES
+from statforge.ingest.fields import REQUIRED_FIELD_NAMES
 from statforge.ingest.sources.base import DataSource, RawRow, SourceInfo
 from statforge.ingest.sources.csv_source import CsvSource
 from statforge.ingest.sources.nflverse import NflverseSource
@@ -23,7 +23,7 @@ def fixture_source() -> DataSource:
             version="fixture-1",
         ),
         path=DATA_DIR / "fixtures" / "player_seasons_sample.csv",
-        column_map={name: name for name in FIELD_NAMES},
+        column_map={name: name for name in REQUIRED_FIELD_NAMES},
     )
 
 

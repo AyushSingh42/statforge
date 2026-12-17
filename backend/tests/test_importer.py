@@ -90,6 +90,8 @@ def test_merge_keeps_unknown_totals_unknown():
     merged, folded = merge_stints([stint, {**stint, "targets": None}])
     assert folded == 1
     assert merged[0]["targets"] is None and merged[0]["receptions"] == 2
+    assert merged[0]["passing_cpoe"] is None
+    assert merged[0]["passer_rating"] == pytest.approx(79.1666667)
 
 
 def test_unsupported_positions_are_not_stored(tmp_path):
